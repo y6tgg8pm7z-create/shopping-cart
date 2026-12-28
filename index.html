@@ -176,7 +176,7 @@ dialog[open]{animation:sheet .4s var(--spring)}
 @keyframes sheet{from{transform:translateY(100%)}}
 dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 
-.item label{font-size:16px;color:var(--ink);margin:0;font-weight:700;flex-wrap:nowrap;min-height:40px}.struck{text-decoration:line-through;color:var(--mut)}.item>button{min-width:36px}form.card{flex-wrap:nowrap;padding:12px}[hidden]{display:none!important}.month{text-transform:none}button.chat{display:flex;align-items:center;gap:12px;text-align:left;width:100%}.chat strong{display:block;font-size:17px;font-weight:800}.chat .sub{display:block;font-weight:600}.avatar{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink);font-size:19px;font-weight:800}.colors{display:grid;grid-template-columns:repeat(12,1fr);row-gap:12px;justify-items:center}@media (max-width:559px){.colors{grid-template-columns:repeat(6,1fr)}}</style></head><body>
+.item label{font-size:16px;color:var(--ink);margin:0;font-weight:700;flex-wrap:nowrap;min-height:40px}.struck{text-decoration:line-through;color:var(--mut)}.item>button{min-width:36px}form.card{flex-wrap:nowrap;padding:12px}[hidden]{display:none!important}.month{text-transform:none}button.chat{display:flex;align-items:center;gap:12px;text-align:left;width:100%}.chat strong{display:block;font-size:17px;font-weight:800}.chat .sub{display:block;font-weight:600}.avatar{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink);font-size:19px;font-weight:800}.colors{display:grid;grid-template-columns:repeat(12,1fr);row-gap:12px;justify-items:center}@media (max-width:559px){.colors{grid-template-columns:repeat(6,1fr)}}body.typing nav{display:none}.sess summary strong{font-size:17px}</style></head><body>
 <main id="app"></main>
 <nav id="nav"></nav>
 <dialog id="dlg"></dialog>
@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0005'; // +1 a ogni modifica
+const BUILD='1.0006'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -327,7 +327,7 @@ function card(l){
 }
 function vLists(){
   const l=data.lists.filter(x=>!x.from);
-  return '<div class="top"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div><button class="pri" data-a="form">+ Nuova</button></div><div class="stack">'+(l.map(card).join('')||empty('Nessuna lista','Tocca "+ Nuova" per creare la prima.'))+'</div>';
+  return '<div class="top"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div></div><div class="stack">'+panel()+'<div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Apri "+ Nuova lista" per creare la prima.'))+'</div></div>';
 }
 function vShare(){
   const rows=chats().map(k=>{const l=data.lists.filter(x=>keyOf(x)===k),n=l.length,ids=k.split(',');
@@ -351,7 +351,7 @@ function vMore(){
   const ver='<p class="sub" style="text-align:center">Versione build: '+BUILD+'</p>';
   if(!me)return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><form class="card stack" id="login"><h3>Accedi</h3><div><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div><div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div><button class="pri">Accedi</button><p class="sub" id="authmsg" role="status"></p></form>'+ver+'</div>';
   return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><div class="card stack"><h3>Account</h3><p class="sub">'+esc(me.email)+'</p><form class="stack" id="nform"><div><label for="myn">Il tuo nome (lo vedono le persone che aggiungi)</label><input id="myn" maxlength="40" value="'+esc(me.name)+'" placeholder="'+esc(myName())+'"></div><button>Salva nome</button></form><button data-a="logout">Esci</button></div><div class="card stack"><h3>Persone</h3>'+requests()+
-  (data.people.map(p=>'<div class="row"><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+esc(p.email)+(p.pending?' · in attesa di risposta':'')+'</p></div><button class="ghost" data-a="rename" data-id="'+esc(p.id)+'" aria-label="Rinomina '+esc(p.name)+'"><span class="ico">'+PEN+'</span></button><button class="ghost danger" data-a="delperson" data-id="'+esc(p.id)+'">Rimuovi</button></div>').join('')||'<p class="sub">Nessuna persona.</p>')+
+  (data.people.map(p=>'<div><div class="row"><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+esc(p.email)+(p.pending?' · in attesa di risposta':'')+'</p></div><button class="ghost" data-a="rename" data-id="'+esc(p.id)+'" aria-label="Rinomina '+esc(p.name)+'"><span class="ico">'+PEN+'</span></button><button class="ghost danger" data-a="delperson" data-id="'+esc(p.id)+'">Rimuovi</button></div>'+(renaming===p.id?'<form class="row" id="rform" style="margin-top:8px;flex-wrap:nowrap"><input id="rn" class="grow" maxlength="40" aria-label="Nome che vedi tu" placeholder="'+esc(p.orig)+'" value="'+esc(p.name)+'"><button class="pri">Salva</button></form>':'')+'</div>').join('')||'<p class="sub">Nessuna persona.</p>')+
   '<form class="stack sect" id="pform"><div><label for="pn">Nome</label><input id="pn" required maxlength="40"></div><div><label for="pm">Email</label><input id="pm" type="email" required maxlength="120"></div><button class="pri">Invia richiesta</button><p class="sub" id="pmsg" role="status"></p></form></div>'+notifCard()+ver+'</div>';
 }
 function oneParts(){
@@ -364,14 +364,16 @@ function oneParts(){
 }
 function vOne(){
   const p=oneParts();
-  return '<div class="top" style="justify-content:flex-start"><button class="ghost" data-a="back">‹ Indietro</button>'+(p.ro?'':'<button class="row" data-a="form" data-id="'+view.id+'"><span class="ico">'+PEN+'</span>Modifica</button>')+'</div><div class="stack" id="one" data-id="'+view.id+'" data-ro="'+p.ro+'"><div id="ohead">'+p.head+'</div>'+(p.ro?'<p class="note">Puoi solo spuntare gli articoli: chi ha creato la lista non permette modifiche.</p>':'<form class="card row" id="iform"><input id="in" class="grow" placeholder="Aggiungi articolo" aria-label="Articolo" required maxlength="80" style="flex:2 1 140px;width:auto"><input id="iq" placeholder="Q.tà" aria-label="Quantità" maxlength="20" style="width:76px"><button class="pri" aria-label="Aggiungi">+</button></form>')+'<div class="stack" id="obody">'+p.body+'</div></div>';
+  return '<div class="top" style="justify-content:flex-start"><button class="ghost" data-a="back">‹ Indietro</button></div><div class="stack" id="one" data-id="'+view.id+'" data-ro="'+p.ro+'"><div id="ohead">'+p.head+'</div>'+(p.ro?'':panel(view.id))+(p.ro?'<p class="note">Puoi solo spuntare gli articoli: chi ha creato la lista non permette modifiche.</p>':'<form class="card row" id="iform"><input id="in" class="grow" placeholder="Aggiungi articolo" aria-label="Articolo" required maxlength="80" style="flex:2 1 140px;width:auto"><input id="iq" placeholder="Q.tà" aria-label="Quantità" maxlength="20" style="width:76px"><button class="pri" aria-label="Aggiungi">+</button></form>')+'<div class="stack" id="obody">'+p.body+'</div></div>';
 }
 function render(){
   if(view.tab==='one'&&!list(view.id))view=view.from||{tab:'lists'};
   if(view.tab==='chat'&&!view.key.split(',').length)view={tab:'share'};
   const app=$('#app'),one=$('#one');
   /* nella lista aperta non si ricrea il modulo, così la tastiera resta aperta */
-  if(view.tab==='one'&&one&&one.dataset.id===view.id){const p=oneParts();if(String(p.ro)===one.dataset.ro){$('#ohead').innerHTML=p.head;$('#obody').innerHTML=p.body;return nav()}}
+  if(view.tab==='one'&&one&&one.dataset.id===view.id){const p=oneParts();if(String(p.ro)===one.dataset.ro){$('#ohead').innerHTML=p.head;$('#obody').innerHTML=p.body;const x=$('#setbox');if(x&&!x.open)x.outerHTML=panel(view.id);return nav()}}
+  /* in Liste si aggiornano solo le schede: il modulo aperto resta com'è */
+  if(view.tab==='lists'&&me&&$('#lcards')){const t=document.createElement('div');t.innerHTML=vLists();$('#lcards').innerHTML=t.querySelector('#lcards').innerHTML;$('#sync').textContent=syncMsg;return nav()}
   const act=document.activeElement,keep={},fid=act&&app.contains(act)?act.id:'';
   app.querySelectorAll('input[id]:not([type=checkbox])').forEach(e=>keep[e.id]=e.value);
   const page=!ready?'<p class="sub">Caricamento…</p>':!me&&view.tab!=='more'?'<div class="top"><h1>Liste della spesa</h1></div>'+empty('Accedi','Entra da Opzioni con la tua email.'):({lists:vLists,share:vShare,chat:vChat,more:vMore,one:vOne}[view.tab])();
@@ -389,16 +391,23 @@ let timer;
 function go(v){view=v;render();scrollTo(0,0);const a=$('#app');a.classList.add('enter');clearTimeout(timer);timer=setTimeout(()=>a.classList.remove('enter'),900)}
 const dlg=$('#dlg');
 function sheet(html){dlg.innerHTML=html;dlg.showModal()}
-function listForm(id){
+function panel(id){
   const l=id?list(id):{name:'',type:'',place:'',color:COLORS[0]};
-  let color=l.color;
-  sheet('<form class="stack" id="lform"><h2>'+(id?'Modifica lista':'Nuova lista')+'</h2><div><label for="ln">Nome</label><input id="ln" required maxlength="60" value="'+esc(l.name)+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div><div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
-  dlg.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{color=b.dataset.c;dlg.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  $('#lform').onsubmit=e=>{e.preventDefault();const name=$('#ln').value.trim();const type=$('#lt').value.trim();if(!name||!type)return;
-    const v={name:name,type:type,place:$('#lp').value.trim(),color:color};
-    dlg.close();
-    if(id)upd(id,v);else{const r=db.collection('spesa_lists').doc();const d=Object.assign({owner:me.uid,ownerEmail:me.email,members:[],edit:true,items:{},checked:{},created:Date.now()},v);r.set(d).catch(fail);own[r.id]=d;view={tab:'one',id:r.id,from:{tab:'lists'}};rebuild()}};
+  return '<details class="card sess" id="setbox"><summary><strong class="grow">'+(id?'Impostazioni lista':'+ Nuova lista')+'</strong><span class="chev" aria-hidden="true">⌄</span></summary><form class="stack" id="lform" data-id="'+(id||'')+'" data-c="'+l.color+'" style="margin-top:14px"><div><label for="ln">Nome</label><input id="ln" required maxlength="60" value="'+esc(l.name)+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div><div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===l.color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-a="cancel">Annulla</button><button class="pri grow">Salva</button></div></form></details>';
 }
+function saveList(f){
+  const id=f.dataset.id,name=$('#ln').value.trim(),type=$('#lt').value.trim();if(!name||!type)return;
+  const v={name:name,type:type,place:$('#lp').value.trim(),color:f.dataset.c};
+  document.activeElement.blur();
+  if(id){$('#setbox').open=false;upd(id,v)}
+  else{const r=db.collection('spesa_lists').doc();const d=Object.assign({owner:me.uid,ownerEmail:me.email,members:[],edit:true,items:{},checked:{},created:Date.now()},v);r.set(d).catch(fail);own[r.id]=d;view={tab:'one',id:r.id,from:{tab:'lists'}};rebuild();scrollTo(0,0)}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#lform .sw');if(!b)return;const f=b.form;f.dataset.c=b.dataset.c;f.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.addEventListener('submit',e=>{if(e.target.id==='lform'){e.preventDefault();saveList(e.target)}});
+/* con la tastiera aperta la barra in basso si nasconde, così non sale sopra la pagina */
+const typing=e=>e&&e.matches&&e.matches('input:not([type=checkbox]),textarea');
+document.addEventListener('focusin',e=>{if(typing(e.target))document.body.classList.add('typing')});
+document.addEventListener('focusout',()=>setTimeout(()=>document.body.classList.toggle('typing',typing(document.activeElement)),50));
 /* dalla chat: si spuntano tutte le liste che si vogliono */
 function chatShare(k){
   const ids=k.split(','),mine=data.lists.filter(l=>!l.from);
@@ -435,13 +444,13 @@ function ask(text,yes,fn){
   sheet('<p style="margin-bottom:14px">'+esc(text)+'</p><div class="row"><button class="grow" data-close>Annulla</button><button class="pri grow" id="yes">'+esc(yes)+'</button></div>');
   $('#yes').onclick=()=>{dlg.close();fn()};
 }
-function renameForm(id){
-  const p=data.people.find(x=>x.id===id);
-  sheet('<form class="stack" id="rform"><h2>Rinomina</h2><p class="sub">'+esc(p.email)+'</p><div><label for="rn">Nome che vedi tu</label><input id="rn" maxlength="40" value="'+esc(p.name)+'"></div><p class="sub">Lascia vuoto per tornare al nome originale.</p><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
-  $('#rform').onsubmit=e=>{e.preventDefault();const n=$('#rn').value.trim(),o=Object.assign({},nicks);
-    if(n&&n!==p.orig)o[id]=n;else delete o[id];
-    dlg.close();nicks=o;rebuild();nickRef().set({names:o}).catch(fail)};
+let renaming=null;
+function saveName(id){
+  const p=data.people.find(x=>x.id===id),n=$('#rn').value.trim(),o=Object.assign({},nicks);
+  if(n&&n!==p.orig)o[id]=n;else delete o[id];
+  document.activeElement.blur();renaming=null;nicks=o;rebuild();nickRef().set({names:o}).catch(fail);
 }
+document.addEventListener('submit',e=>{if(e.target.id==='rform'){e.preventDefault();saveName(renaming)}});
 function removePerson(p){
   data.lists.forEach(l=>{
     if(!l.from&&l.with.includes(p.id))ref(l.id).update({members:l.with.filter(e=>e!==p.id)}).catch(fail);
@@ -455,14 +464,14 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.a,id=b.dataset.id,l=view.tab==='one'?list(view.id):null;
   if(a==='tab')go({tab:b.dataset.t});
   else if(a==='open')go({tab:'one',id:id,from:view});
-  else if(a==='form')listForm(id);
+  else if(a==='cancel'){document.activeElement.blur();$('#app').querySelector('#setbox').outerHTML=panel(b.closest('form').dataset.id)}
   else if(a==='sharedlg')shareForm(id,b.dataset.k);
   else if(a==='chat')go({tab:'chat',key:id});
   else if(a==='back')go(view.from);
   else if(a==='delitem')upd(l.id,{['items.'+id]:del(),['checked.'+id]:del()});
   else if(a==='clear'){const o={};l.items.filter(i=>i.done).forEach(i=>{o['items.'+i.id]=del();o['checked.'+i.id]=del()});upd(l.id,o)}
   else if(a==='dellist')ask('Eliminare la lista "'+l.name+'"?','Elimina',()=>{const x=l.id;go({tab:'lists'});ref(x).delete().catch(fail)});
-  else if(a==='rename')renameForm(id);
+  else if(a==='rename'){renaming=renaming===id?null:id;render()}
   else if(a==='delperson'){const p=data.people.find(x=>x.id===id);ask('Rimuovere '+p.name+'? Non condividerete più le liste.','Rimuovi',()=>removePerson(p))}
   else if(a==='yes'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).update({status:'accepted'}).catch(fail)}
   else if(a==='no'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).delete().catch(fail)}
