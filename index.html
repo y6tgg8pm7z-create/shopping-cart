@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0006'; // +1 a ogni modifica
+const BUILD='1.0007'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -327,7 +327,7 @@ function card(l){
 }
 function vLists(){
   const l=data.lists.filter(x=>!x.from);
-  return '<div class="top"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div></div><div class="stack">'+panel()+'<div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Apri "+ Nuova lista" per creare la prima.'))+'</div></div>';
+  return '<div class="top" style="justify-content:flex-start;margin-bottom:12px"><button class="pri" data-a="new">+ Nuova</button></div><div class="top"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div></div><div class="stack"><div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Tocca "+ Nuova" per creare la prima.'))+'</div></div>';
 }
 function vShare(){
   const rows=chats().map(k=>{const l=data.lists.filter(x=>keyOf(x)===k),n=l.length,ids=k.split(',');
@@ -388,17 +388,30 @@ function nav(){
   $('#nav').innerHTML=[['lists','Liste'],['share','Condivisione'],['more','Opzioni']].map(t=>'<button data-a="tab" data-t="'+t[0]+'"'+(cur===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[t[0]]+'</svg>'+t[1]+(t[0]==='more'&&badge?' ('+badge+')':'')+'</button>').join('');
 }
 let timer;
-function go(v){view=v;render();scrollTo(0,0);const a=$('#app');a.classList.add('enter');clearTimeout(timer);timer=setTimeout(()=>a.classList.remove('enter'),900)}
+function go(v){if(fresh&&!(v.tab==='one'&&v.id===fresh))dropFresh();view=v;render();scrollTo(0,0);const a=$('#app');a.classList.add('enter');clearTimeout(timer);timer=setTimeout(()=>a.classList.remove('enter'),900)}
 const dlg=$('#dlg');
 function sheet(html){dlg.innerHTML=html;dlg.showModal()}
+let fresh=null;
+function newList(){
+  const r=db.collection('spesa_lists').doc(),d={name:'Nuova lista',type:'',place:'',color:COLORS[0],owner:me.uid,ownerEmail:me.email,members:[],edit:true,items:{},checked:{},created:Date.now()};
+  r.set(d).catch(fail);own[r.id]=d;rebuild();go({tab:'one',id:r.id,from:{tab:'lists'}});fresh=r.id;
+  $('#setbox').outerHTML=panel(r.id);
+}
+/* una lista nuova lasciata vuota non resta in elenco */
+function dropFresh(){
+  const id=fresh;fresh=null;const l=id&&list(id);
+  if(l&&!l.items.length&&l.name==='Nuova lista'&&!l.type&&!l.place&&!l.with.length){delete own[id];ref(id).delete().catch(fail);rebuild()}
+}
 function panel(id){
   const l=id?list(id):{name:'',type:'',place:'',color:COLORS[0]};
-  return '<details class="card sess" id="setbox"><summary><strong class="grow">'+(id?'Impostazioni lista':'+ Nuova lista')+'</strong><span class="chev" aria-hidden="true">⌄</span></summary><form class="stack" id="lform" data-id="'+(id||'')+'" data-c="'+l.color+'" style="margin-top:14px"><div><label for="ln">Nome</label><input id="ln" required maxlength="60" value="'+esc(l.name)+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div><div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===l.color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-a="cancel">Annulla</button><button class="pri grow">Salva</button></div></form></details>';
+  const isNew=id===fresh;
+  return '<details class="card sess" id="setbox"'+(isNew?' open':'')+'><summary><strong class="grow">'+(id?'Impostazioni lista':'+ Nuova lista')+'</strong><span class="chev" aria-hidden="true">⌄</span></summary><form class="stack" id="lform" data-id="'+(id||'')+'" data-c="'+l.color+'" style="margin-top:14px"><div><label for="ln">Nome</label><input id="ln" required maxlength="60" placeholder="Es. Spesa settimanale" value="'+(isNew?'':esc(l.name))+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div><div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===l.color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-a="cancel">Annulla</button><button class="pri grow">Salva</button></div></form></details>';
 }
 function saveList(f){
   const id=f.dataset.id,name=$('#ln').value.trim(),type=$('#lt').value.trim();if(!name||!type)return;
   const v={name:name,type:type,place:$('#lp').value.trim(),color:f.dataset.c};
   document.activeElement.blur();
+  fresh=null;
   if(id){$('#setbox').open=false;upd(id,v)}
   else{const r=db.collection('spesa_lists').doc();const d=Object.assign({owner:me.uid,ownerEmail:me.email,members:[],edit:true,items:{},checked:{},created:Date.now()},v);r.set(d).catch(fail);own[r.id]=d;view={tab:'one',id:r.id,from:{tab:'lists'}};rebuild();scrollTo(0,0)}
 }
@@ -464,6 +477,8 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.a,id=b.dataset.id,l=view.tab==='one'?list(view.id):null;
   if(a==='tab')go({tab:b.dataset.t});
   else if(a==='open')go({tab:'one',id:id,from:view});
+  else if(a==='new')newList();
+  else if(a==='cancel'&&fresh){document.activeElement.blur();go({tab:'lists'})}
   else if(a==='cancel'){document.activeElement.blur();$('#app').querySelector('#setbox').outerHTML=panel(b.closest('form').dataset.id)}
   else if(a==='sharedlg')shareForm(id,b.dataset.k);
   else if(a==='chat')go({tab:'chat',key:id});
