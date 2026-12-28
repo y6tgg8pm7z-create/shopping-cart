@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0003'; // +1 a ogni modifica
+const BUILD='1.0004'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -212,7 +212,20 @@ function rebuild(){
     p.name=nicks[mail]||p.orig;
     if(f.status==='accepted')data.people.push(p);else if(out)data.people.push(Object.assign(p,{pending:true}));else data.requests.push(p);
   });
-  render();
+  render();openTarget();
+}
+/* tocco sulla notifica: il service worker lascia scritto dove andare */
+let target=null;
+async function readTarget(){
+  try{const c=await caches.open('nav-spesa'),r=await c.match('target');if(!r)return;await c.delete('target');
+    const t=await r.json();if(Date.now()-t.t<300000){target=t;openTarget()}}catch(e){}
+}
+function openTarget(){
+  if(!target||!me)return;
+  let v;
+  if(target.friend)v={tab:'more'};
+  else{const l=list(target.list);if(!l||!keyOf(l))return;v={tab:'chat',key:keyOf(l)}}
+  target=null;if(dlg.open)dlg.close();go(v);
 }
 function status(){
   const w=Object.values(pend).some(Boolean);
@@ -472,7 +485,10 @@ document.addEventListener('submit',ev=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushTold()});
 addEventListener('online',status);addEventListener('offline',status);
-render();connect();
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='nav')readTarget()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(readTarget,300)});
+addEventListener('focus',readTarget);
+render();connect();readTarget();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 })();

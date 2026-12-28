@@ -1,4 +1,4 @@
-const C='spesa-1';
+const C='spesa-2';
 const CORE=["./", "index.html", "icon.png", "manifest.json", "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js", "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"];
 const HOSTS=['www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>{const p=c.add(new Request(u,{cache:'reload'}));return u.includes('fonts.')?p.catch(()=>{}):p}))));self.skipWaiting()});
@@ -16,9 +16,17 @@ self.addEventListener('fetch',e=>{
 });
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch(x){}
-  e.waitUntil(self.registration.showNotification(d.title||'Liste della spesa',{body:d.body||'',icon:'icon.png'}));
+  e.waitUntil(self.registration.showNotification(d.title||'Liste della spesa',{body:d.body||'',icon:'icon.png',data:d.go||null}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():self.clients.openWindow('./')));
+  e.waitUntil((async()=>{
+    const go=e.notification.data;
+    if(go){const c=await caches.open('nav-spesa');await c.put('target',new Response(JSON.stringify(Object.assign({t:Date.now()},go))))}
+    const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    /* solo le finestre di questa app, non quelle di altre app sullo stesso sito */
+    const w=all.find(x=>x.url.startsWith(self.registration.scope));
+    if(w){w.postMessage('nav');return w.focus()}
+    return self.clients.openWindow('./');
+  })());
 });
