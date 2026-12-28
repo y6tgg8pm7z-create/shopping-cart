@@ -187,14 +187,14 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0001'; // +1 a ogni modifica
+const BUILD='1.0002'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const low=s=>String(s).trim().toLowerCase();
 const FB={apiKey:"AIzaSyC3xsWTslD2SNIgo_Hs-GyX3fNKFtHJ8Vw",authDomain:"database-personale.firebaseapp.com",projectId:"database-personale",storageBucket:"database-personale.firebasestorage.app",messagingSenderId:"482949281668",appId:"1:482949281668:web:4c8c721cb43c4692d74fd1"};
 let auth=null,db=null,me=null,unsub=[],ready=false,syncMsg='Caricamento…';
-let own={},got={},friendDocs=[],pend={};
+let own={},got={},friendDocs=[],pend={},nicks={};
 let notif={all:false,list:true,edit:true,friend:true};
 try{Object.assign(notif,JSON.parse(localStorage.getItem('spesa.v1notif')))}catch(e){}
 const data={lists:[],people:[],requests:[]};
@@ -208,7 +208,8 @@ function rebuild(){
   data.lists=Object.entries(Object.assign({},got,own)).map(([k,v])=>toList(k,v)).sort((a,b)=>a.created-b.created);
   data.people=[];data.requests=[];
   friendDocs.forEach(f=>{
-    const out=f.from===me.email,mail=out?f.to:f.from,p={id:mail,email:mail,name:(out?f.toName:f.fromName)||mail,doc:f.docId};
+    const out=f.from===me.email,mail=out?f.to:f.from,p={id:mail,email:mail,orig:(out?f.toName:f.fromName)||mail,doc:f.docId};
+    p.name=nicks[mail]||p.orig;
     if(f.status==='accepted')data.people.push(p);else if(out)data.people.push(Object.assign(p,{pending:true}));else data.requests.push(p);
   });
   render();
@@ -228,11 +229,13 @@ function connect(){
   const store=firebase.firestore();
   store.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>{
     auth.onAuthStateChanged(u=>{
-      unsub.forEach(f=>f());unsub=[];own={};got={};friendDocs=[];pend={};ready=true;
+      unsub.forEach(f=>f());unsub=[];own={};got={};friendDocs=[];pend={};nicks={};ready=true;
       me=u?{uid:u.uid,email:low(u.email),name:u.displayName||''}:null;db=u?store:null;
       data.lists=[];data.people=[];data.requests=[];
       if(!u){view={tab:'more'};syncMsg='Accedi per vedere le tue liste';return render()}
       if(view.tab==='more')view={tab:'lists'};
+      /* i nomi che scegli sono solo tuoi: stanno nella tua area privata */
+      watch('nick',nickRef(),s=>{nicks=(s.data()||{}).names||{};rebuild()});
       const map=s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data()])),lists=db.collection('spesa_lists');
       watch('own',lists.where('owner','==',me.uid),s=>{own=map(s);rebuild()});
       watch('got',lists.where('members','array-contains',me.email),s=>{got=map(s);rebuild()});
@@ -280,6 +283,7 @@ async function toggleNotif(k){
   try{await register(notif.all);say(notif.all?'Notifiche attive su questo telefono.':'Notifiche spente.')}
   catch(e){say('Non riesco a salvare sul server: '+(e.message||'riprova con la connessione.'))}
 }
+const nickRef=()=>db.doc('data/users/'+me.uid+'/spesa_names');
 const del=()=>firebase.firestore.FieldValue.delete();
 function myName(){return me.name||me.email.split('@')[0]}
 const friends=()=>data.people.filter(p=>!p.pending);
@@ -335,7 +339,7 @@ function vMore(){
   const ver='<p class="sub" style="text-align:center">Versione build: '+BUILD+'</p>';
   if(!me)return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><form class="card stack" id="login"><h3>Accedi</h3><div><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div><div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div><button class="pri">Accedi</button><p class="sub" id="authmsg" role="status"></p></form>'+ver+'</div>';
   return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><div class="card stack"><h3>Account</h3><p class="sub">'+esc(me.email)+'</p><form class="stack" id="nform"><div><label for="myn">Il tuo nome (lo vedono le persone che aggiungi)</label><input id="myn" maxlength="40" value="'+esc(me.name)+'" placeholder="'+esc(myName())+'"></div><button>Salva nome</button></form><button data-a="logout">Esci</button></div><div class="card stack"><h3>Persone</h3>'+requests()+
-  (data.people.map(p=>'<div class="row"><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+esc(p.email)+(p.pending?' · in attesa di risposta':'')+'</p></div><button class="ghost danger" data-a="delperson" data-id="'+esc(p.id)+'">Rimuovi</button></div>').join('')||'<p class="sub">Nessuna persona.</p>')+
+  (data.people.map(p=>'<div class="row"><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+esc(p.email)+(p.pending?' · in attesa di risposta':'')+'</p></div><button class="ghost" data-a="rename" data-id="'+esc(p.id)+'" aria-label="Rinomina '+esc(p.name)+'"><span class="ico">'+PEN+'</span></button><button class="ghost danger" data-a="delperson" data-id="'+esc(p.id)+'">Rimuovi</button></div>').join('')||'<p class="sub">Nessuna persona.</p>')+
   '<form class="stack sect" id="pform"><div><label for="pn">Nome</label><input id="pn" required maxlength="40"></div><div><label for="pm">Email</label><input id="pm" type="email" required maxlength="120"></div><button class="pri">Invia richiesta</button><p class="sub" id="pmsg" role="status"></p></form></div>'+notifCard()+ver+'</div>';
 }
 function oneParts(){
@@ -398,6 +402,13 @@ function ask(text,yes,fn){
   sheet('<p style="margin-bottom:14px">'+esc(text)+'</p><div class="row"><button class="grow" data-close>Annulla</button><button class="pri grow" id="yes">'+esc(yes)+'</button></div>');
   $('#yes').onclick=()=>{dlg.close();fn()};
 }
+function renameForm(id){
+  const p=data.people.find(x=>x.id===id);
+  sheet('<form class="stack" id="rform"><h2>Rinomina</h2><p class="sub">'+esc(p.email)+'</p><div><label for="rn">Nome che vedi tu</label><input id="rn" maxlength="40" value="'+esc(p.name)+'"></div><p class="sub">Lascia vuoto per tornare al nome originale.</p><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
+  $('#rform').onsubmit=e=>{e.preventDefault();const n=$('#rn').value.trim(),o=Object.assign({},nicks);
+    if(n&&n!==p.orig)o[id]=n;else delete o[id];
+    dlg.close();nicks=o;rebuild();nickRef().set({names:o}).catch(fail)};
+}
 function removePerson(p){
   data.lists.forEach(l=>{
     if(!l.from&&l.with.includes(p.id))ref(l.id).update({members:l.with.filter(e=>e!==p.id)}).catch(fail);
@@ -418,6 +429,7 @@ document.addEventListener('click',ev=>{
   else if(a==='delitem')upd(l.id,{['items.'+id]:del(),['checked.'+id]:del()});
   else if(a==='clear'){const o={};l.items.filter(i=>i.done).forEach(i=>{o['items.'+i.id]=del();o['checked.'+i.id]=del()});upd(l.id,o)}
   else if(a==='dellist')ask('Eliminare la lista "'+l.name+'"?','Elimina',()=>{const x=l.id;go({tab:'lists'});ref(x).delete().catch(fail)});
+  else if(a==='rename')renameForm(id);
   else if(a==='delperson'){const p=data.people.find(x=>x.id===id);ask('Rimuovere '+p.name+'? Non condividerete più le liste.','Rimuovi',()=>removePerson(p))}
   else if(a==='yes'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).update({status:'accepted'}).catch(fail)}
   else if(a==='no'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).delete().catch(fail)}
