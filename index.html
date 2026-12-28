@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0000';
+const BUILD='1.0001'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -237,12 +237,49 @@ function connect(){
       watch('own',lists.where('owner','==',me.uid),s=>{own=map(s);rebuild()});
       watch('got',lists.where('members','array-contains',me.email),s=>{got=map(s);rebuild()});
       watch('fr',db.collection('spesa_friends').where('emails','array-contains',me.email),s=>{friendDocs=s.docs.map(d=>Object.assign({docId:d.id},d.data()));rebuild()});
+      register(notif.all).catch(()=>{});
       render();
     });
   });
 }
 const ref=id=>db.collection('spesa_lists').doc(id);
-const upd=(id,o)=>ref(id).update(o).catch(fail);
+const upd=(id,o)=>ref(id).update(o).then(()=>changed(id),fail);
+/* ---------- notifiche ---------- */
+const PUSH_URL='https://notifiche.5nhf6pvn82.workers.dev/spesa';
+const PUSH_KEY='BKB1jHE0-IXA0N4EcsdYZKdAjbQH83AvlSbnk0yEidetctQ5fAWu7z7ONPBOCrRWlTnHrpAtgaY4r7U3S_x04RE';
+const canPush=()=>'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+let nmsg='',timers={};
+const say=t=>{nmsg=t;const e=$('#nmsg');if(e)e.textContent=t};
+async function post(body){
+  const token=await auth.currentUser.getIdToken();
+  const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:token},body))});
+  if(!r.ok)throw new Error(await r.text());
+}
+const tell=body=>{if(me)post(body).catch(()=>{})};
+/* un solo avviso dopo una serie di modifiche ravvicinate */
+function changed(id){
+  const l=list(id);if(!l||!(l.from||l.with.length))return;
+  clearTimeout(timers[id]);timers[id]=setTimeout(()=>{delete timers[id];tell({type:'changed',id:id})},4000);
+}
+function flushTold(){for(const id in timers){clearTimeout(timers[id]);delete timers[id];tell({type:'changed',id:id})}}
+/* registra (o toglie) questo telefono sul server */
+async function register(on){
+  if(!me||!canPush()||Notification.permission!=='granted')return;
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){if(!on)return;const key=Uint8Array.from(atob(PUSH_KEY.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
+  await post({type:'sub',subscription:sub,on:on,prefs:{list:notif.list,edit:notif.edit,friend:notif.friend}});
+}
+async function toggleNotif(k){
+  if(k==='all'&&!notif.all){
+    if(!canPush())return say('Qui le notifiche non sono disponibili. Apri l\'app dall\'icona sulla schermata Home.');
+    if(await Notification.requestPermission()!=='granted')return say('Permesso non concesso. Attivalo in Impostazioni, Notifiche, Spesa.');
+  }
+  notif[k]=!notif[k];try{localStorage.setItem('spesa.v1notif',JSON.stringify(notif))}catch(e){}
+  say('Salvo…');render();
+  try{await register(notif.all);say(notif.all?'Notifiche attive su questo telefono.':'Notifiche spente.')}
+  catch(e){say('Non riesco a salvare sul server: '+(e.message||'riprova con la connessione.'))}
+}
 const del=()=>firebase.firestore.FieldValue.delete();
 function myName(){return me.name||me.email.split('@')[0]}
 const friends=()=>data.people.filter(p=>!p.pending);
@@ -288,7 +325,7 @@ function vChat(){
 function sw(k,label,on,off){return '<div class="opt"><span id="ln_'+k+'">'+label+'</span><button class="switch" role="switch" data-a="notif" data-id="'+k+'" aria-checked="'+on+'" aria-labelledby="ln_'+k+'"'+(off?' disabled':'')+'><i></i></button></div>'}
 function notifCard(){
   const n=notif,off=!n.all;
-  return '<div class="card stack"><h3>Notifiche</h3><div class="sect"><h4>Notifiche generali</h4>'+sw('all','Notifiche',n.all)+'</div><div class="sect'+(off?' off':'')+'"><h4>Avvisami quando</h4>'+sw('list','Ricevo una lista',n.list,off)+sw('edit','Una lista condivisa cambia',n.edit,off)+sw('friend','Ricevo una richiesta',n.friend,off)+'</div><p class="sub">Le notifiche non sono ancora attive: qui salvi solo la tua scelta.</p></div>';
+  return '<div class="card stack"><h3>Notifiche</h3><div class="sect"><h4>Notifiche generali</h4>'+sw('all','Notifiche',n.all)+'</div><div class="sect'+(off?' off':'')+'"><h4>Avvisami quando</h4>'+sw('list','Ricevo una lista',n.list,off)+sw('edit','Una lista condivisa cambia',n.edit,off)+sw('friend','Ricevo una richiesta',n.friend,off)+'</div><p class="sub" id="nmsg" role="status">'+esc(nmsg)+'</p></div>';
 }
 function requests(){
   return '<div class="sect"><h4>Richieste ricevute</h4>'+(data.requests.map(r=>'<div><strong>'+esc(r.name)+'</strong><p class="sub">'+esc(r.email)+'</p><div class="row" style="margin-top:8px"><button class="grow" data-a="no" data-id="'+r.id+'">Rifiuta</button><button class="pri grow" data-a="yes" data-id="'+r.id+'">Accetta</button></div></div>').join('')||'<p class="sub">Nessuna richiesta in attesa.</p>')+'</div>';
@@ -355,7 +392,7 @@ function shareForm(id,k){
   const sw=$('#se');sw.onclick=()=>sw.setAttribute('aria-checked',sw.getAttribute('aria-checked')!=='true');
   const fill=()=>{const l=list($('#sl').value);sw.setAttribute('aria-checked',l.edit!==false);$('#who').innerHTML=friends().map(p=>'<label class="row" style="color:var(--ink);font-size:16px"><input type="checkbox" value="'+esc(p.id)+'"'+((preset||l.with).includes(p.id)?' checked':'')+'> '+esc(p.name)+'</label>').join('')};
   fill();$('#sl').onchange=fill;
-  $('#sform').onsubmit=e=>{e.preventDefault();const lid=$('#sl').value,m=[...dlg.querySelectorAll('#who input:checked')].map(x=>x.value);upd(lid,{members:m,edit:sw.getAttribute('aria-checked')==='true'});dlg.close();go(m.length?{tab:'chat',key:m.slice().sort().join(',')}:{tab:'share'})};
+  $('#sform').onsubmit=e=>{e.preventDefault();const lid=$('#sl').value,m=[...dlg.querySelectorAll('#who input:checked')].map(x=>x.value);const added=m.filter(e=>!list(lid).with.includes(e));ref(lid).update({members:m,edit:sw.getAttribute('aria-checked')==='true'}).then(()=>{if(added.length)tell({type:'shared',id:lid,to:added})},fail);dlg.close();go(m.length?{tab:'chat',key:m.slice().sort().join(',')}:{tab:'share'})};
 }
 function ask(text,yes,fn){
   sheet('<p style="margin-bottom:14px">'+esc(text)+'</p><div class="row"><button class="grow" data-close>Annulla</button><button class="pri grow" id="yes">'+esc(yes)+'</button></div>');
@@ -363,8 +400,8 @@ function ask(text,yes,fn){
 }
 function removePerson(p){
   data.lists.forEach(l=>{
-    if(!l.from&&l.with.includes(p.id))upd(l.id,{members:l.with.filter(e=>e!==p.id)});
-    if(l.from===p.id)upd(l.id,{members:firebase.firestore.FieldValue.arrayRemove(me.email)});
+    if(!l.from&&l.with.includes(p.id))ref(l.id).update({members:l.with.filter(e=>e!==p.id)}).catch(fail);
+    if(l.from===p.id)ref(l.id).update({members:firebase.firestore.FieldValue.arrayRemove(me.email)}).catch(fail);
   });
   db.collection('spesa_friends').doc(p.doc).delete().catch(fail);
 }
@@ -384,8 +421,8 @@ document.addEventListener('click',ev=>{
   else if(a==='delperson'){const p=data.people.find(x=>x.id===id);ask('Rimuovere '+p.name+'? Non condividerete più le liste.','Rimuovi',()=>removePerson(p))}
   else if(a==='yes'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).update({status:'accepted'}).catch(fail)}
   else if(a==='no'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).delete().catch(fail)}
-  else if(a==='notif'){notif[id]=!notif[id];try{localStorage.setItem('spesa.v1notif',JSON.stringify(notif))}catch(e){}render()}
-  else if(a==='logout')ask('Uscire dall\'account?','Esci',()=>auth.signOut().catch(fail));
+  else if(a==='notif')toggleNotif(id);
+  else if(a==='logout')ask('Uscire dall\'account?','Esci',()=>register(false).catch(()=>{}).then(()=>auth.signOut()).catch(fail));
 });
 document.addEventListener('change',ev=>{const k=ev.target.dataset.check;if(!k)return;upd(view.id,{['checked.'+k]:ev.target.checked})});
 document.addEventListener('submit',ev=>{
@@ -398,8 +435,9 @@ document.addEventListener('submit',ev=>{
     if(friendDocs.some(x=>x.emails.includes(m)))return say('Questa email è già nell\'elenco o ti ha già inviato una richiesta.');
     const pair=[me.email,m].sort();
     $('#pn').value='';$('#pm').value='';
-    db.collection('spesa_friends').doc(pair.join('|')).set({emails:pair,from:me.email,to:m,fromName:myName(),toName:n,status:'pending'}).catch(fail)}
+    db.collection('spesa_friends').doc(pair.join('|')).set({emails:pair,from:me.email,to:m,fromName:myName(),toName:n,status:'pending'}).then(()=>tell({type:'friend',id:pair.join('|')}),fail)}
 });
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushTold()});
 addEventListener('online',status);addEventListener('offline',status);
 render();connect();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
