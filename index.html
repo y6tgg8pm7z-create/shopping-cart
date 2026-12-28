@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0007'; // +1 a ogni modifica
+const BUILD='1.0008'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -327,7 +327,7 @@ function card(l){
 }
 function vLists(){
   const l=data.lists.filter(x=>!x.from);
-  return '<div class="top" style="justify-content:flex-start;margin-bottom:12px"><button class="pri" data-a="new">+ Nuova</button></div><div class="top"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div></div><div class="stack"><div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Tocca "+ Nuova" per creare la prima.'))+'</div></div>';
+  return '<div class="top" style="justify-content:flex-start;gap:14px"><button class="pri" data-a="new" style="flex:none">+ Nuova</button><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div></div><div class="stack"><div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Tocca "+ Nuova" per creare la prima.'))+'</div></div>';
 }
 function vShare(){
   const rows=chats().map(k=>{const l=data.lists.filter(x=>keyOf(x)===k),n=l.length,ids=k.split(',');
