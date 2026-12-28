@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0002'; // +1 a ogni modifica
+const BUILD='1.0003'; // +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -387,7 +387,28 @@ function listForm(id){
     dlg.close();
     if(id)upd(id,v);else{const r=db.collection('spesa_lists').doc();const d=Object.assign({owner:me.uid,ownerEmail:me.email,members:[],edit:true,items:{},checked:{},created:Date.now()},v);r.set(d).catch(fail);own[r.id]=d;view={tab:'one',id:r.id,from:{tab:'lists'}};rebuild()}};
 }
+/* dalla chat: si spuntano tutte le liste che si vogliono */
+function chatShare(k){
+  const ids=k.split(','),mine=data.lists.filter(l=>!l.from);
+  if(!mine.length)return sheet('<p style="margin-bottom:14px">Prima crea una lista nel tab Liste.</p><button class="wide" data-close>Chiudi</button>');
+  const here=l=>keyOf(l)===k;
+  sheet('<form class="stack" id="cform"><h2>Condividi con '+esc(chatName(k))+'</h2><div class="stack">'+mine.map(l=>'<label class="row" style="color:var(--ink);font-size:16px;flex-wrap:nowrap;margin:0"><input type="checkbox" value="'+l.id+'"'+(here(l)?' checked':'')+'><span class="grow">'+esc(l.name)+(l.with.length&&!here(l)?'<span class="sub" style="display:block">ora con '+esc(names(l.with))+'</span>':'')+'</span></label>').join('')+'</div><div class="sect"><div class="opt"><span id="ledit">Possono modificare le liste che aggiungi</span><button type="button" class="switch" role="switch" id="se" aria-checked="true" aria-labelledby="ledit"><i></i></button></div></div><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
+  const sw=$('#se');sw.onclick=()=>sw.setAttribute('aria-checked',sw.getAttribute('aria-checked')!=='true');
+  $('#cform').onsubmit=e=>{e.preventDefault();
+    const on=[...dlg.querySelectorAll('#cform input:checked')].map(x=>x.value),edit=sw.getAttribute('aria-checked')==='true';
+    mine.forEach(l=>{
+      const want=on.includes(l.id);
+      if(want===here(l))return;
+      if(!want)return ref(l.id).update({members:[]}).catch(fail);
+      /* chi l'aveva già la tiene */
+      const m=[...new Set(l.with.concat(ids))],added=ids.filter(x=>!l.with.includes(x));
+      ref(l.id).update({members:m,edit:l.with.length?l.edit:edit}).then(()=>{if(added.length)tell({type:'shared',id:l.id,to:added})},fail);
+    });
+    dlg.close();
+  };
+}
 function shareForm(id,k){
+  if(k&&!id)return chatShare(k);
   const preset=k?k.split(','):null;
   const mine=data.lists.filter(l=>!l.from);
   if(!mine.length||!friends().length)return sheet('<p style="margin-bottom:14px">'+(mine.length?'Prima aggiungi una persona in Opzioni.':'Prima crea una lista.')+'</p><button class="wide" data-close>Chiudi</button>');
