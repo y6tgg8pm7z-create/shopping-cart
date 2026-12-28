@@ -1,0 +1,15 @@
+{
+ "name": "Liste della spesa",
+ "short_name": "Spesa",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#f3f3f6",
+ "theme_color": "#0f7a55",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
