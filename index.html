@@ -327,7 +327,7 @@ function card(l){
 }
 function vLists(){
   const l=data.lists.filter(x=>!x.from);
-  return '<div class="top" style="justify-content:flex-start;gap:14px"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><div class="row" style="gap:14px;align-items:center"><h1>Le tue liste</h1><button class="pri" data-a="new" style="flex:none">+ Nuova</button></div></div></div><div class="stack"><div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Tocca "+ Nuova" per creare la prima.'))+'</div></div>';
+  return '<div class="top"><div><p class="hello">'+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</p><h1>Le tue liste</h1></div><button class="pri" data-a="new" style="flex:none">+ Nuova</button></div><div class="stack"><div class="stack" id="lcards">'+(l.map(card).join('')||empty('Nessuna lista','Tocca "+ Nuova" per creare la prima.'))+'</div></div>';
 }
 function vShare(){
   const rows=chats().map(k=>{const l=data.lists.filter(x=>keyOf(x)===k),n=l.length,ids=k.split(',');
