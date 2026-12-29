@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0009'; // +1 a ogni modifica
+const BUILD='1.010.00'; // 1.build.sottobuild: +1 alla build (tre cifre), alla sottobuild (due) se la modifica è minima
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -200,7 +200,7 @@ try{Object.assign(notif,JSON.parse(localStorage.getItem('spesa.v1notif')))}catch
 const data={lists:[],people:[],requests:[]};
 function toList(id,d){
   const mine=d.owner===me.uid,ch=d.checked||{};
-  return{id:id,name:d.name,type:d.type,place:d.place||'',color:COLORS.includes(d.color)?d.color:COLORS[0],edit:d.edit!==false,
+  return{id:id,name:d.name,type:d.type,place:d.place||'',color:COLORS.includes(d.color)?d.color:COLORS[0],edit:d.edit!==false,editSet:d.editSet===undefined?d.edit!==false:d.editSet===true,
     from:mine?'':d.ownerEmail,with:(d.members||[]).filter(e=>e!==me.email),created:d.created||0,onDone:d.onDone||'keep',archived:!!d.archived,
     items:Object.entries(d.items||{}).map(([k,v])=>({id:k,name:v.name,qty:v.qty||'',t:v.t||0,done:!!ch[k]})).sort((a,b)=>a.t-b.t)};
 }
@@ -321,7 +321,7 @@ const SHARE='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS.share+'</svg>';
 const empty=(t,s)=>'<div class="card" style="text-align:center"><h3>'+t+'</h3><p class="sub">'+s+'</p></div>';
 function card(l){
   const n=l.items.length,d=l.items.filter(i=>i.done).length;
-  const chips=[l.type,l.place,n?d+' di '+n+' presi':'vuota',view.tab==='chat'?(l.edit===false?'Solo spunta':'Modificabile'):''].filter(Boolean);
+  const chips=[l.type,l.place,n?d+' di '+n+' presi':'vuota',view.tab==='chat'?(l.edit&&l.editSet?'Modificabile':l.edit?'Solo contenuti':l.editSet?'Solo impostazioni':'Solo spunta'):''].filter(Boolean);
   const who=l.from?'Da '+esc(names([l.from])):l.with.length?'Con '+esc(names(l.with)):'';
   return '<div class="card plan" style="--c:'+l.color+'"><h2>'+esc(l.name)+'</h2>'+(who?'<p class="sub">'+who+'</p>':'')+'<div class="chips">'+chips.map(c=>'<b>'+esc(c)+'</b>').join('')+'</div><div class="row acts"><button class="go grow" data-a="open" data-id="'+l.id+'">Apri lista</button>'+
   (!l.from&&view.tab==='chat'?'<button class="ico" data-a="sharedlg" data-id="'+l.id+'" aria-label="Gestisci persone">'+SHARE+'</button>':'')+'</div></div>';
@@ -373,21 +373,21 @@ function vMore(){
 function oneParts(){
   const l=list(view.id),todo=l.items.filter(i=>!i.done),done=l.items.filter(i=>i.done),ro=!!l.from&&!l.edit;
   const row=i=>'<div class="row item"><label class="row grow"><input type="checkbox" data-check="'+i.id+'"'+(i.done?' checked':'')+'><span class="grow'+(i.done?' struck':'')+'">'+esc(i.name)+'</span></label>'+(i.qty?'<span class="pill">'+esc(i.qty)+'</span>':'')+(ro?'':'<button class="ghost danger" data-a="delitem" data-id="'+i.id+'" aria-label="Togli '+esc(i.name)+'">✕</button>')+'</div>';
-  return{ro:ro,head:'<h1>'+esc(l.name)+'</h1><p class="sub">'+esc([l.type,l.place,l.from?'da '+names([l.from]):l.with.length?'con '+names(l.with):''].filter(Boolean).join(' · '))+'</p>',
+  return{ro:ro,rs:!!l.from&&!l.editSet,head:'<h1>'+esc(l.name)+'</h1><p class="sub">'+esc([l.type,l.place,l.from?'da '+names([l.from]):l.with.length?'con '+names(l.with):''].filter(Boolean).join(' · '))+'</p>',
    body:(complete(l)?'<button class="pri wide" data-a="finish">✓ Completata: '+(l.onDone==='delete'?'elimina':'archivia')+' la lista</button>':'')+(todo.length?'<div class="card stack">'+todo.map(row).join('')+'</div>':empty(done.length?'Preso tutto ✓':'Lista vuota',done.length?'Non manca niente.':ro?'Non ci sono articoli.':'Scrivi il primo articolo qui sopra.'))+
    (done.length?'<p class="month">Presi</p><div class="card stack">'+done.map(row).join('')+(ro?'':'<button class="ghost" data-a="clear">Togli gli articoli presi</button>')+'</div>':'')+
    (l.from?'':'<button class="wide danger" data-a="dellist">Elimina lista</button>')};
 }
 function vOne(){
   const p=oneParts();
-  return '<div class="top" style="justify-content:flex-start"><button class="ghost" data-a="back">‹ Indietro</button></div><div class="stack" id="one" data-id="'+view.id+'" data-ro="'+p.ro+'"><div id="ohead">'+p.head+'</div>'+(p.ro?'':panel(view.id))+(p.ro?'<p class="note">Puoi solo spuntare gli articoli: chi ha creato la lista non permette modifiche.</p>':'<form class="card row" id="iform"><input id="in" class="grow" placeholder="Aggiungi articolo" aria-label="Articolo" required maxlength="80" style="flex:2 1 140px;width:auto"><input id="iq" placeholder="Q.tà" aria-label="Quantità" maxlength="20" style="width:76px"><button class="pri" aria-label="Aggiungi">+</button></form>')+'<div class="stack" id="obody">'+p.body+'</div></div>';
+  return '<div class="top" style="justify-content:flex-start"><button class="ghost" data-a="back">‹ Indietro</button></div><div class="stack" id="one" data-id="'+view.id+'" data-ro="'+p.ro+p.rs+'"><div id="ohead">'+p.head+'</div>'+(p.rs?'':panel(view.id))+(p.ro?'<p class="note">Puoi spuntare gli articoli, ma non aggiungerli o toglierli.</p>':'<form class="card row" id="iform"><input id="in" class="grow" placeholder="Aggiungi articolo" aria-label="Articolo" required maxlength="80" style="flex:2 1 140px;width:auto"><input id="iq" placeholder="Q.tà" aria-label="Quantità" maxlength="20" style="width:76px"><button class="pri" aria-label="Aggiungi">+</button></form>')+'<div class="stack" id="obody">'+p.body+'</div></div>';
 }
 function render(){
   if(view.tab==='one'&&!list(view.id))view=view.from||{tab:'lists'};
   if(view.tab==='chat'&&!view.key.split(',').length)view={tab:'share'};
   const app=$('#app'),one=$('#one');
   /* nella lista aperta non si ricrea il modulo, così la tastiera resta aperta */
-  if(view.tab==='one'&&one&&one.dataset.id===view.id){const p=oneParts();if(String(p.ro)===one.dataset.ro){$('#ohead').innerHTML=p.head;$('#obody').innerHTML=p.body;const x=$('#setbox');if(x&&!x.open)x.outerHTML=panel(view.id);return nav()}}
+  if(view.tab==='one'&&one&&one.dataset.id===view.id){const p=oneParts();if(''+p.ro+p.rs===one.dataset.ro){$('#ohead').innerHTML=p.head;$('#obody').innerHTML=p.body;const x=$('#setbox');if(x&&!x.open&&!p.rs)x.outerHTML=panel(view.id);return nav()}}
   /* in Liste si aggiornano solo le schede: il modulo aperto resta com'è */
   if(view.tab==='lists'&&me&&$('#lcards')){const t=document.createElement('div');t.innerHTML=vLists();$('#lcards').innerHTML=t.querySelector('#lcards').innerHTML;$('#sync').textContent=syncMsg;return nav()}
   const act=document.activeElement,keep={},fid=act&&app.contains(act)?act.id:'';
@@ -409,7 +409,7 @@ const dlg=$('#dlg');
 function sheet(html){dlg.innerHTML=html;dlg.showModal()}
 let fresh=null;
 function newList(){
-  const r=db.collection('spesa_lists').doc(),d={name:'Nuova lista',type:'',place:'',color:COLORS[0],owner:me.uid,ownerEmail:me.email,members:[],edit:true,items:{},checked:{},created:Date.now()};
+  const r=db.collection('spesa_lists').doc(),d={name:'Nuova lista',type:'',place:'',color:COLORS[0],owner:me.uid,ownerEmail:me.email,members:[],edit:true,editSet:false,items:{},checked:{},created:Date.now()};
   r.set(d).catch(fail);own[r.id]=d;rebuild();go({tab:'one',id:r.id,from:{tab:'lists'}});fresh=r.id;
   $('#setbox').outerHTML=panel(r.id);
 }
@@ -421,12 +421,12 @@ function dropFresh(){
 function panel(id){
   const l=id?list(id):{name:'',type:'',place:'',color:COLORS[0]};
   const isNew=id===fresh;
-  return '<details class="card sess" id="setbox"'+(isNew?' open':'')+'><summary><strong class="grow">'+(id?'Impostazioni lista':'+ Nuova lista')+'</strong><span class="chev" aria-hidden="true">⌄</span></summary><form class="stack" id="lform" data-id="'+(id||'')+'" data-c="'+l.color+'" data-od="'+(l.onDone||'keep')+'" style="margin-top:14px"><div><label for="ln">Nome</label><input id="ln" required maxlength="60" placeholder="Es. Spesa settimanale" value="'+(isNew?'':esc(l.name))+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div>'+(l.from?'':'<div><label>Quando è completata</label><div class="seg">'+[['keep','Resta'],['delete','Elimina'],['archive','Archivia']].map(o=>'<button type="button" data-done="'+o[0]+'" aria-pressed="'+((l.onDone||'keep')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>')+'<div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===l.color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-a="cancel">Annulla</button><button class="pri grow">Salva</button></div></form></details>';
+  return '<details class="card sess" id="setbox"'+(isNew?' open':'')+'><summary><strong class="grow">'+(id?'Impostazioni lista':'+ Nuova lista')+'</strong><span class="chev" aria-hidden="true">⌄</span></summary><form class="stack" id="lform" data-id="'+(id||'')+'" data-c="'+l.color+'" data-od="'+(l.onDone||'keep')+'" style="margin-top:14px"><div><label for="ln">Nome</label><input id="ln" required maxlength="60" placeholder="Es. Spesa settimanale" value="'+(isNew?'':esc(l.name))+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div>'+('<div><label>Quando è completata</label><div class="seg">'+[['keep','Resta'],['delete','Elimina'],['archive','Archivia']].map(o=>'<button type="button" data-done="'+o[0]+'" aria-pressed="'+((l.onDone||'keep')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>')+'<div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===l.color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-a="cancel">Annulla</button><button class="pri grow">Salva</button></div></form></details>';
 }
 function saveList(f){
   const id=f.dataset.id,name=$('#ln').value.trim(),type=$('#lt').value.trim();if(!name||!type)return;
   const v={name:name,type:type,place:$('#lp').value.trim(),color:f.dataset.c};
-  if(!id||!list(id).from)v.onDone=f.dataset.od;
+  v.onDone=f.dataset.od;
   document.activeElement.blur();
   fresh=null;
   if(id){$('#setbox').open=false;upd(id,v)}
@@ -444,17 +444,17 @@ function chatShare(k){
   const ids=k.split(','),mine=data.lists.filter(l=>!l.from&&!l.archived);
   if(!mine.length)return sheet('<p style="margin-bottom:14px">Prima crea una lista nel tab Liste.</p><button class="wide" data-close>Chiudi</button>');
   const here=l=>keyOf(l)===k;
-  sheet('<form class="stack" id="cform"><h2>Condividi con '+esc(chatName(k))+'</h2><div class="stack">'+mine.map(l=>'<label class="row" style="color:var(--ink);font-size:16px;flex-wrap:nowrap;margin:0"><input type="checkbox" value="'+l.id+'"'+(here(l)?' checked':'')+'><span class="grow">'+esc(l.name)+(l.with.length&&!here(l)?'<span class="sub" style="display:block">ora con '+esc(names(l.with))+'</span>':'')+'</span></label>').join('')+'</div><div class="sect"><div class="opt"><span id="ledit">Possono modificare le liste che aggiungi</span><button type="button" class="switch" role="switch" id="se" aria-checked="true" aria-labelledby="ledit"><i></i></button></div></div><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
-  const sw=$('#se');sw.onclick=()=>sw.setAttribute('aria-checked',sw.getAttribute('aria-checked')!=='true');
+  sheet('<form class="stack" id="cform"><h2>Condividi con '+esc(chatName(k))+'</h2><div class="stack">'+mine.map(l=>'<label class="row" style="color:var(--ink);font-size:16px;flex-wrap:nowrap;margin:0"><input type="checkbox" value="'+l.id+'"'+(here(l)?' checked':'')+'><span class="grow">'+esc(l.name)+(l.with.length&&!here(l)?'<span class="sub" style="display:block">ora con '+esc(names(l.with))+'</span>':'')+'</span></label>').join('')+'</div><div class="sect"><h4>Permessi per le liste che aggiungi</h4><div class="opt"><span id="ledit">Modificare i contenuti</span><button type="button" class="switch" role="switch" id="se" aria-checked="true" aria-labelledby="ledit"><i></i></button></div><div class="opt"><span id="lset">Modificare le impostazioni</span><button type="button" class="switch" role="switch" id="ss" aria-checked="false" aria-labelledby="lset"><i></i></button></div></div><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
+  const sw=$('#se'),ss=$('#ss');[sw,ss].forEach(x=>x.onclick=()=>x.setAttribute('aria-checked',x.getAttribute('aria-checked')!=='true'));
   $('#cform').onsubmit=e=>{e.preventDefault();
-    const on=[...dlg.querySelectorAll('#cform input:checked')].map(x=>x.value),edit=sw.getAttribute('aria-checked')==='true';
+    const on=[...dlg.querySelectorAll('#cform input:checked')].map(x=>x.value),edit=sw.getAttribute('aria-checked')==='true',editSet=ss.getAttribute('aria-checked')==='true';
     mine.forEach(l=>{
       const want=on.includes(l.id);
       if(want===here(l))return;
       if(!want)return ref(l.id).update({members:[]}).catch(fail);
       /* chi l'aveva già la tiene */
       const m=[...new Set(l.with.concat(ids))],added=ids.filter(x=>!l.with.includes(x));
-      ref(l.id).update({members:m,edit:l.with.length?l.edit:edit}).then(()=>{if(added.length)tell({type:'shared',id:l.id,to:added})},fail);
+      ref(l.id).update({members:m,edit:l.with.length?l.edit:edit,editSet:l.with.length?l.editSet:editSet}).then(()=>{if(added.length)tell({type:'shared',id:l.id,to:added})},fail);
     });
     dlg.close();
   };
@@ -465,11 +465,11 @@ function shareForm(id,k){
   const mine=data.lists.filter(l=>!l.from&&!l.archived);
   if(!mine.length||!friends().length)return sheet('<p style="margin-bottom:14px">'+(mine.length?'Prima aggiungi una persona in Opzioni.':'Prima crea una lista.')+'</p><button class="wide" data-close>Chiudi</button>');
   const first=id||mine[0].id;
-  sheet('<form class="stack" id="sform"><h2>Condividi lista</h2><div><label for="sl">Lista</label><select id="sl">'+mine.map(l=>'<option value="'+l.id+'"'+(l.id===first?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select></div><div class="stack" id="who"></div><p class="sub">Togli la spunta per smettere di condividere.</p><div class="sect"><div class="opt"><span id="ledit">Possono modificare la lista</span><button type="button" class="switch" role="switch" id="se" aria-labelledby="ledit"><i></i></button></div><p class="sub">Se è spento possono solo vedere la lista e spuntare gli articoli.</p></div><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
-  const sw=$('#se');sw.onclick=()=>sw.setAttribute('aria-checked',sw.getAttribute('aria-checked')!=='true');
-  const fill=()=>{const l=list($('#sl').value);sw.setAttribute('aria-checked',l.edit!==false);$('#who').innerHTML=friends().map(p=>'<label class="row" style="color:var(--ink);font-size:16px"><input type="checkbox" value="'+esc(p.id)+'"'+((preset||l.with).includes(p.id)?' checked':'')+'> '+esc(p.name)+'</label>').join('')};
+  sheet('<form class="stack" id="sform"><h2>Condividi lista</h2><div><label for="sl">Lista</label><select id="sl">'+mine.map(l=>'<option value="'+l.id+'"'+(l.id===first?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select></div><div class="stack" id="who"></div><p class="sub">Togli la spunta per smettere di condividere.</p><div class="sect"><h4>Permessi</h4><div class="opt"><span id="ledit">Modificare i contenuti</span><button type="button" class="switch" role="switch" id="se" aria-checked="true" aria-labelledby="ledit"><i></i></button></div><div class="opt"><span id="lset">Modificare le impostazioni</span><button type="button" class="switch" role="switch" id="ss" aria-checked="false" aria-labelledby="lset"><i></i></button></div></div><p class="sub">La spunta degli articoli è sempre permessa.</p><div class="row"><button type="button" class="grow" data-close>Annulla</button><button class="pri grow">Salva</button></div></form>');
+  const sw=$('#se'),ss=$('#ss');[sw,ss].forEach(x=>x.onclick=()=>x.setAttribute('aria-checked',x.getAttribute('aria-checked')!=='true'));
+  const fill=()=>{const l=list($('#sl').value);sw.setAttribute('aria-checked',l.edit!==false);ss.setAttribute('aria-checked',!!l.editSet&&l.with.length>0);$('#who').innerHTML=friends().map(p=>'<label class="row" style="color:var(--ink);font-size:16px"><input type="checkbox" value="'+esc(p.id)+'"'+((preset||l.with).includes(p.id)?' checked':'')+'> '+esc(p.name)+'</label>').join('')};
   fill();$('#sl').onchange=fill;
-  $('#sform').onsubmit=e=>{e.preventDefault();const lid=$('#sl').value,m=[...dlg.querySelectorAll('#who input:checked')].map(x=>x.value);const added=m.filter(e=>!list(lid).with.includes(e));ref(lid).update({members:m,edit:sw.getAttribute('aria-checked')==='true'}).then(()=>{if(added.length)tell({type:'shared',id:lid,to:added})},fail);dlg.close();go(m.length?{tab:'chat',key:m.slice().sort().join(',')}:{tab:'share'})};
+  $('#sform').onsubmit=e=>{e.preventDefault();const lid=$('#sl').value,m=[...dlg.querySelectorAll('#who input:checked')].map(x=>x.value);const added=m.filter(e=>!list(lid).with.includes(e));ref(lid).update({members:m,edit:sw.getAttribute('aria-checked')==='true',editSet:ss.getAttribute('aria-checked')==='true'}).then(()=>{if(added.length)tell({type:'shared',id:lid,to:added})},fail);dlg.close();go(m.length?{tab:'chat',key:m.slice().sort().join(',')}:{tab:'share'})};
 }
 function ask(text,yes,fn){
   sheet('<p style="margin-bottom:14px">'+esc(text)+'</p><div class="row"><button class="grow" data-close>Annulla</button><button class="pri grow" id="yes">'+esc(yes)+'</button></div>');
