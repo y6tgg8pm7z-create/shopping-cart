@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.010.00'; // 1.build.sottobuild: +1 alla build (tre cifre), alla sottobuild (due) se la modifica è minima
+const BUILD='1.011.00'; // 1.build.sottobuild: +1 alla build (tre cifre), alla sottobuild (due) se la modifica è minima
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -366,7 +366,7 @@ const AUTHERR={'auth/invalid-credential':'Email o password sbagliate.','auth/inv
 function vMore(){
   const ver='<p class="sub" style="text-align:center">Versione build: '+BUILD+'</p>';
   if(!me)return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><form class="card stack" id="login"><h3>Accedi</h3><div><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div><div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div><button class="pri">Accedi</button><p class="sub" id="authmsg" role="status"></p></form>'+ver+'</div>';
-  return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><div class="card stack"><h3>Account</h3><p class="sub">'+esc(me.email)+'</p><form class="stack" id="nform"><div><label for="myn">Il tuo nome (lo vedono le persone che aggiungi)</label><input id="myn" maxlength="40" value="'+esc(me.name)+'" placeholder="'+esc(myName())+'"></div><button>Salva nome</button></form><button data-a="logout">Esci</button></div><div class="card stack"><h3>Persone</h3>'+requests()+
+  return '<div class="top"><h1>Opzioni</h1></div><div class="stack"><div class="card stack"><h3>Account</h3><p class="sub">'+esc(me.email)+'</p><form class="stack" id="nform"><div><label for="myn">Il tuo nome (lo vedono le persone che aggiungi)</label><div class="row" style="flex-wrap:nowrap"><input id="myn" class="grow" maxlength="40" value="'+esc(me.name)+'" placeholder="'+esc(myName())+'"><button class="pri" style="flex:none">Salva</button></div></div></form><button data-a="logout">Esci</button></div><div class="card stack"><h3>Persone</h3>'+requests()+
   (data.people.map(p=>'<div><div class="row"><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+esc(p.email)+(p.pending?' · in attesa di risposta':'')+'</p></div><button class="ghost" data-a="rename" data-id="'+esc(p.id)+'" aria-label="Rinomina '+esc(p.name)+'"><span class="ico">'+PEN+'</span></button><button class="ghost danger" data-a="delperson" data-id="'+esc(p.id)+'">Rimuovi</button></div>'+(renaming===p.id?'<form class="row" id="rform" style="margin-top:8px;flex-wrap:nowrap"><input id="rn" class="grow" maxlength="40" aria-label="Nome che vedi tu" placeholder="'+esc(p.orig)+'" value="'+esc(p.name)+'"><button class="pri">Salva</button></form>':'')+'</div>').join('')||'<p class="sub">Nessuna persona.</p>')+
   '<form class="stack sect" id="pform"><div><label for="pn">Nome</label><input id="pn" required maxlength="40"></div><div><label for="pm">Email</label><input id="pm" type="email" required maxlength="120"></div><button class="pri">Invia richiesta</button><p class="sub" id="pmsg" role="status"></p></form></div>'+notifCard()+ver+'</div>';
 }
@@ -376,7 +376,7 @@ function oneParts(){
   return{ro:ro,rs:!!l.from&&!l.editSet,head:'<h1>'+esc(l.name)+'</h1><p class="sub">'+esc([l.type,l.place,l.from?'da '+names([l.from]):l.with.length?'con '+names(l.with):''].filter(Boolean).join(' · '))+'</p>',
    body:(complete(l)?'<button class="pri wide" data-a="finish">✓ Completata: '+(l.onDone==='delete'?'elimina':'archivia')+' la lista</button>':'')+(todo.length?'<div class="card stack">'+todo.map(row).join('')+'</div>':empty(done.length?'Preso tutto ✓':'Lista vuota',done.length?'Non manca niente.':ro?'Non ci sono articoli.':'Scrivi il primo articolo qui sopra.'))+
    (done.length?'<p class="month">Presi</p><div class="card stack">'+done.map(row).join('')+(ro?'':'<button class="ghost" data-a="clear">Togli gli articoli presi</button>')+'</div>':'')+
-   (l.from?'':'<button class="wide danger" data-a="dellist">Elimina lista</button>')};
+   (l.from&&!l.editSet?'':'<button class="wide danger" data-a="dellist">Elimina lista</button>')};
 }
 function vOne(){
   const p=oneParts();
@@ -506,7 +506,7 @@ document.addEventListener('click',ev=>{
   else if(a==='back')go(view.from);
   else if(a==='delitem')upd(l.id,{['items.'+id]:del(),['checked.'+id]:del()});
   else if(a==='clear'){const o={};l.items.filter(i=>i.done).forEach(i=>{o['items.'+i.id]=del();o['checked.'+i.id]=del()});upd(l.id,o)}
-  else if(a==='dellist')ask('Eliminare la lista "'+l.name+'"?','Elimina',()=>{const x=l.id;go({tab:'lists'});ref(x).delete().catch(fail)});
+  else if(a==='dellist')ask('Eliminare la lista "'+l.name+'"?'+(l.from||l.with.length?' Sparisce per tutti.':''),'Elimina',()=>{const x=l.id;go({tab:'lists'});ref(x).delete().catch(fail)});
   else if(a==='rename'){renaming=renaming===id?null:id;render()}
   else if(a==='delperson'){const p=data.people.find(x=>x.id===id);ask('Rimuovere '+p.name+'? Non condividerete più le liste.','Rimuovi',()=>removePerson(p))}
   else if(a==='yes'){const r=data.requests.find(x=>x.id===id);db.collection('spesa_friends').doc(r.doc).update({status:'accepted'}).catch(fail)}
