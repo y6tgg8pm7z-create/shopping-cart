@@ -5,9 +5,9 @@
 <link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><title>Liste della spesa</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
-:root{--bg:#f3f3f6;--card:#ffffff;--soft:#ececf1;--ink:#121318;--mut:#696c78;--line:#e3e3ea;--acc:#2447d8;--acc2:#4f8bff;--accink:#fff;--rest:#0a8f8a;--bad:#c22a22;--shadow:0 10px 30px -18px #1a1c2e55;--spring:cubic-bezier(.22,1.2,.36,1);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0b0f;--card:#15171e;--soft:#1f222b;--ink:#f4f5f8;--mut:#959aa9;--line:#262a35;--acc:#6f93ff;--acc2:#9db6ff;--accink:#04103a;--rest:#35d6cc;--bad:#ff8177;--shadow:none;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a0b0f;--card:#15171e;--soft:#1f222b;--ink:#f4f5f8;--mut:#959aa9;--line:#262a35;--acc:#6f93ff;--acc2:#9db6ff;--accink:#04103a;--rest:#35d6cc;--bad:#ff8177;--shadow:none;color-scheme:dark}
+:root{--bg:#f3f3f6;--card:#ffffff;--soft:#ececf1;--ink:#121318;--mut:#696c78;--line:#e3e3ea;--acc:#0f7a55;--acc2:#21a06c;--accink:#fff;--rest:#0a8f8a;--bad:#c22a22;--shadow:0 10px 30px -18px #1a1c2e55;--spring:cubic-bezier(.22,1.2,.36,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0b0f;--card:#15171e;--soft:#1f222b;--ink:#f4f5f8;--mut:#959aa9;--line:#262a35;--acc:#3ddc97;--acc2:#7ae8b4;--accink:#00210f;--rest:#35d6cc;--bad:#ff8177;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0b0f;--card:#15171e;--soft:#1f222b;--ink:#f4f5f8;--mut:#959aa9;--line:#262a35;--acc:#3ddc97;--acc2:#7ae8b4;--accink:#00210f;--rest:#35d6cc;--bad:#ff8177;--shadow:none;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.45 Manrope,-apple-system,sans-serif;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-weight:800;line-height:1.15;letter-spacing:-.025em;text-wrap:balance}
@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.011.01'; // 1.build.sottobuild: +1 alla build (tre cifre), alla sottobuild (due) se la modifica è minima
+const BUILD='1.0012'; // x.xxxx: +1 a ogni modifica
 const COLORS=['#178a63','#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -409,7 +409,7 @@ const dlg=$('#dlg');
 function sheet(html){dlg.innerHTML=html;dlg.showModal()}
 let fresh=null;
 function newList(){
-  const r=db.collection('spesa_lists').doc(),d={name:'Nuova lista',type:'',place:'',color:COLORS[1],owner:me.uid,ownerEmail:me.email,members:[],edit:true,editSet:false,items:{},checked:{},created:Date.now()};
+  const r=db.collection('spesa_lists').doc(),d={name:'Nuova lista',type:'',place:'',color:COLORS[0],owner:me.uid,ownerEmail:me.email,members:[],edit:true,editSet:false,items:{},checked:{},created:Date.now()};
   r.set(d).catch(fail);own[r.id]=d;rebuild();go({tab:'one',id:r.id,from:{tab:'lists'}});fresh=r.id;
   $('#setbox').outerHTML=panel(r.id);
 }
@@ -419,7 +419,7 @@ function dropFresh(){
   if(l&&!l.items.length&&l.name==='Nuova lista'&&!l.type&&!l.place&&!l.with.length){delete own[id];ref(id).delete().catch(fail);rebuild()}
 }
 function panel(id){
-  const l=id?list(id):{name:'',type:'',place:'',color:COLORS[1]};
+  const l=id?list(id):{name:'',type:'',place:'',color:COLORS[0]};
   const isNew=id===fresh;
   return '<details class="card sess" id="setbox"'+(isNew?' open':'')+'><summary><strong class="grow">'+(id?'Impostazioni lista':'+ Nuova lista')+'</strong><span class="chev" aria-hidden="true">⌄</span></summary><form class="stack" id="lform" data-id="'+(id||'')+'" data-c="'+l.color+'" data-od="'+(l.onDone||'keep')+'" style="margin-top:14px"><div><label for="ln">Nome</label><input id="ln" required maxlength="60" placeholder="Es. Spesa settimanale" value="'+(isNew?'':esc(l.name))+'"></div><div><label for="lt">Tipo</label><input id="lt" required maxlength="30" placeholder="Es. Alimentari" value="'+esc(l.type)+'"></div><div><label for="lp">Luogo (facoltativo)</label><input id="lp" maxlength="60" value="'+esc(l.place)+'"></div>'+('<div><label>Quando è completata</label><div class="seg">'+[['keep','Resta'],['delete','Elimina'],['archive','Archivia']].map(o=>'<button type="button" data-done="'+o[0]+'" aria-pressed="'+((l.onDone||'keep')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>')+'<div class="colors">'+COLORS.map((c,i)=>'<button type="button" class="sw" style="--c:'+c+'" data-c="'+c+'" aria-label="Colore '+(i+1)+'" aria-pressed="'+(c===l.color)+'"></button>').join('')+'</div><div class="row"><button type="button" class="grow" data-a="cancel">Annulla</button><button class="pri grow">Salva</button></div></form></details>';
 }
