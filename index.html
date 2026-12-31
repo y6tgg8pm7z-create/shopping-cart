@@ -178,21 +178,26 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 
 .item label{font-size:16px;color:var(--ink);margin:0;font-weight:700;flex-wrap:nowrap;min-height:40px}.struck{text-decoration:line-through;color:var(--mut)}.item>button{min-width:36px}form.card{flex-wrap:nowrap;padding:12px}[hidden]{display:none!important}.month{text-transform:none}button.chat{display:flex;align-items:center;gap:12px;text-align:left;width:100%}.chat strong{display:block;font-size:17px;font-weight:800}.chat .sub{display:block;font-weight:600}.avatar{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink);font-size:19px;font-weight:800}.colors{display:grid;grid-template-columns:repeat(12,1fr);row-gap:12px;justify-items:center}@media (max-width:559px){.colors{grid-template-columns:repeat(6,1fr)}}body.typing nav{display:none}.sess summary strong{font-size:17px}.one{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.conv nav,body.conv #sync{display:none}
-body.conv #app{padding-bottom:0}
-.thread{display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top) - 18px)}
+body.conv{overflow:hidden}
+body.conv #app{padding:0;max-width:none}
+.thread{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100dvh);max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px 0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.top2{flex:none}#cerr{flex:none;margin:0}#cerr:empty{display:none}
 .top2{position:sticky;top:0;z-index:2;background:var(--bg)}.top2 #rform{flex-wrap:nowrap;padding-bottom:10px}
 .head{display:flex;align-items:center;gap:10px;background:var(--bg);padding:6px 0 10px}
 .head>.back{font-size:28px;padding:0 6px}.hbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.head .grow{min-width:0;overflow-wrap:anywhere}
 .head .avatar{width:40px;height:40px;font-size:16px}
 .hbtn{position:relative;flex:none;width:44px;padding:0;display:grid;place-items:center;color:var(--acc)}
 .hbtn b{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--acc);color:var(--accink);font-size:11px;line-height:20px}
-.bubbles{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:8px 0}
+.bubbles{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.bubbles>:first-child{margin-top:auto}.bubbles>*{flex:none}
+.tick{align-self:flex-end;margin:-6px 4px 0 0;line-height:0;color:var(--mut)}.tick.read{color:var(--acc)}.tick svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .bub{align-self:flex-start;max-width:80%;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 20px 6px;padding:9px 13px;overflow-wrap:anywhere}
 .bub.me{align-self:flex-end;border:0;border-radius:20px 20px 6px 20px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink)}
 .bub em{display:block;font-style:normal;font-size:12px;font-weight:800;color:var(--acc)}
 .bub time{display:block;font-size:10px;text-align:right;opacity:.65}
-.composer{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:8px 0 calc(env(safe-area-inset-bottom) + 10px)}
+.composer{flex:none;display:flex;gap:8px;background:var(--bg);padding:8px 0 calc(env(safe-area-inset-bottom) + 10px)}
 .composer input{background:var(--card);border-color:var(--line)}.composer button{flex:none;width:52px;padding:0}
+body.typing .composer{padding-bottom:8px}
 </style></head><body>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -204,7 +209,7 @@ body.conv #app{padding-bottom:0}
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0016'; // formato x.xxxx
+const BUILD='1.0017'; // formato x.xxxx
 const COLORS=['#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b','#0f6fb8'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -382,21 +387,50 @@ function vMsg(){
 const convHead=k=>{const g=k.includes(','),n=data.lists.filter(x=>!x.archived&&keyOf(x)===k).length;
   return '<button class="ghost back" data-a="tab" data-t="msg" aria-label="Indietro">‹</button>'+avatar(k)+'<div class="grow"><strong>'+esc(chatName(k))+'</strong>'+(g?'<p class="sub">'+esc('Tu, '+names(k.split(',')))+'</p>':'')+'</div>'+(g?'<button class="hbtn" data-a="rename" data-id="'+esc(k)+'" aria-label="Rinomina gruppo">'+PEN+'</button>':'')+'<button class="hbtn" data-a="chat" data-id="'+esc(k)+'" aria-label="Liste condivise">'+LISTICON+(n?'<b>'+n+'</b>':'')+'</button>'};
 const renForm=k=>'<form class="row" id="rform"><input id="rn" class="grow" maxlength="40" aria-label="Nome del gruppo" placeholder="'+esc(autoName(k))+'" value="'+esc(chatName(k))+'"><button class="pri">Salva</button></form>';
-const bubbles=k=>msgs.map(m=>'<div class="bub'+(m.from===me.email?' me':'')+'">'+(k.includes(',')&&m.from!==me.email?'<em>'+esc((data.people.find(p=>p.id===m.from)||m).name||m.from)+'</em>':'')+esc(m.text)+'<time>'+hm(m.t)+'</time></div>').join('')||'<p class="sub" style="text-align:center">Scrivi il primo messaggio.</p>';
+const isRead=(k,t)=>{const r=chatDoc(k).read||{};return chatMembers(k).every(e=>e===me.email||r[e]>=t)};
+const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>';
+const tick=(k,m)=>{const r=isRead(k,m.t);return '<span class="tick'+(r?' read':'')+'" role="img" aria-label="'+(r?'Letto':'Non letto')+'">'+TICK+'</span>'};
+const bubbles=k=>msgs.map(m=>'<div class="bub'+(m.from===me.email?' me':'')+'">'+(k.includes(',')&&m.from!==me.email?'<em>'+esc((data.people.find(p=>p.id===m.from)||m).name||m.from)+'</em>':'')+esc(m.text)+'<time>'+hm(m.t)+'</time></div>'+(m.from===me.email?tick(k,m):'')).join('')||'<p class="sub" style="text-align:center">Scrivi il primo messaggio.</p>';
 function vConv(){
   const k=view.key;
   return '<div class="thread" id="thread" data-k="'+esc(k)+'"><div class="top2"><div class="head" id="chead">'+convHead(k)+'</div><div id="cren">'+(renaming===k?renForm(k):'')+'</div></div><div class="bubbles" id="cbub">'+bubbles(k)+'</div><p class="sub" id="cerr" role="status"></p><form class="composer" id="mform"><input id="mt" placeholder="Messaggio" aria-label="Messaggio" autocomplete="off" maxlength="1000"><button class="pri" aria-label="Invia">➤</button></form></div>';
 }
-const toEnd=()=>scrollTo(0,document.body.scrollHeight);
+const toEnd=()=>{const b=$('#cbub');if(b)b.scrollTop=b.scrollHeight};
+const atEnd=()=>{const b=$('#cbub');return !b||b.scrollHeight-b.scrollTop-b.clientHeight<80};
+/* segno fino a dove ho letto: solo con la chat aperta sullo schermo */
+const marked={};
+function markRead(){
+  if(!me||view.tab!=='conv'||document.visibilityState!=='visible'||openId!==chatId(view.key))return;
+  const c=chatDocs[openId];if(!c)return;
+  const t=Math.max(0,...msgs.filter(m=>m.from!==me.email).map(m=>m.t)),key=me.email+' '+openId;
+  if(!t||(c.read||{})[me.email]>=t||marked[key]>=t)return;
+  marked[key]=t;
+  db.collection('spesa_chats').doc(openId).set({members:c.members,read:{[me.email]:t}},{merge:true}).catch(()=>{});
+}
+/* con la tastiera la chat si restringe invece di salire */
+let endWas=true;
+function fit(){
+  const v=window.visualViewport,r=document.documentElement.style;
+  r.setProperty('--vh',(v?v.height:innerHeight)+'px');r.setProperty('--vt',(v?v.offsetTop:0)+'px');
+  if(view.tab==='conv'&&endWas)toEnd();
+}
+if(window.visualViewport){visualViewport.addEventListener('resize',()=>{if(view.tab==='conv')scrollTo(0,0);fit()});visualViewport.addEventListener('scroll',fit)}
+addEventListener('resize',fit);fit();
+document.addEventListener('scroll',e=>{if(e.target.id==='cbub')endWas=atEnd()},true);
+document.addEventListener('touchmove',e=>{if(view.tab!=='conv'||dlg.open)return;const b=e.target.closest('#cbub');if(!b||b.scrollHeight<=b.clientHeight)e.preventDefault()},{passive:false});
+/* toccando Invia la tastiera resta aperta */
+document.addEventListener('mousedown',e=>{if(e.target.closest('#mform button'))e.preventDefault()});
+document.addEventListener('visibilitychange',()=>setTimeout(markRead,300));
 /* si ascoltano solo i messaggi della chat aperta */
 function follow(id){
   if(id===openId)return;
   if(openUnsub)openUnsub();openUnsub=null;openId=id;msgs=[];stick=true;
   if(!id)return;
   openUnsub=db.collection('spesa_chats').doc(id).collection('messages').orderBy('t','desc').limit(100).onSnapshot(s=>{
-    const near=innerHeight+scrollY>=document.body.scrollHeight-80;
+    const near=atEnd();
     msgs=s.docs.map(d=>d.data()).reverse();render();
-    if(stick||near){toEnd();if(msgs.length)stick=false}
+    if(stick||near){toEnd();endWas=true;if(msgs.length)stick=false}
+    markRead();
   },fail);
 }
 function sendMsg(){
@@ -458,7 +492,7 @@ function render(){
   /* nella chat si aggiornano testata e messaggi: il campo resta, con la tastiera aperta */
   if(view.tab==='conv'&&me&&th&&th.dataset.k===view.key){const k=view.key,r=$('#rform');$('#chead').innerHTML=convHead(k);$('#cbub').innerHTML=bubbles(k);
     if(renaming!==k)$('#cren').innerHTML='';else if(!r){$('#cren').innerHTML=renForm(k);$('#rn').focus()}
-    return nav()}
+    markRead();return nav()}
   /* nella lista aperta non si ricrea il modulo, così la tastiera resta aperta */
   if(view.tab==='one'&&one&&one.dataset.id===view.id){const p=oneParts();if(''+p.ro+p.rs===one.dataset.ro){$('#ohead').innerHTML=p.head;$('#obody').innerHTML=p.body;const x=$('#setbox');if(x&&!x.open&&!p.rs)x.outerHTML=panel(view.id);return nav()}}
   /* in Liste si aggiornano solo le schede: il modulo aperto resta com'è */
