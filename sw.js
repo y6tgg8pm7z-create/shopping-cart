@@ -1,5 +1,5 @@
-const C='spesa-2';
-const CORE=["./", "index.html", "icon.png", "manifest.json", "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js", "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"];
+const C='spesa-3';
+const CORE=["./", "index.html", "icon-blu.png", "manifest.json", "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js", "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"];
 const HOSTS=['www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>{const p=c.add(new Request(u,{cache:'reload'}));return u.includes('fonts.')?p.catch(()=>{}):p}))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('spesa-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
@@ -16,7 +16,7 @@ self.addEventListener('fetch',e=>{
 });
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch(x){}
-  e.waitUntil(self.registration.showNotification(d.title||'Liste della spesa',{body:d.body||'',icon:'icon.png',data:d.go||null}));
+  e.waitUntil(self.registration.showNotification(d.title||'Liste della spesa',{body:d.body||'',icon:'icon-blu.png',data:d.go||null}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();

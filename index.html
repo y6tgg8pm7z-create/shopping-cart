@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Spesa">
 <meta name="theme-color" content="#f3f3f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><title>Liste della spesa</title>
+<link rel="apple-touch-icon" href="icon-blu.png"><link rel="manifest" href="manifest.json"><title>Liste della spesa</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 :root{--bg:#f3f3f6;--card:#ffffff;--soft:#ececf1;--ink:#121318;--mut:#696c78;--line:#e3e3ea;--acc:#2447d8;--acc2:#4f8bff;--accink:#fff;--rest:#0a8f8a;--bad:#c22a22;--shadow:0 10px 30px -18px #1a1c2e55;--spring:cubic-bezier(.22,1.2,.36,1);color-scheme:light}
@@ -187,7 +187,7 @@ dialog::backdrop{background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-fil
 (function(){
 "use strict";
 const $=s=>document.querySelector(s);
-const BUILD='1.0013'; // formato x.xxxx
+const BUILD='1.0014'; // formato x.xxxx
 const COLORS=['#2447d8','#d0442c','#8a3fbf','#c27c0e','#5d6473','#c2317a','#0a7f8a','#4b45c9','#a8324a','#5c7a1f','#8a5a3b','#0f6fb8'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
