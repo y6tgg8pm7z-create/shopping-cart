@@ -7,7 +7,7 @@
  "theme_color": "#2447d8",
  "icons": [
   {
-   "src": "icon-blu.png",
+   "src": "icon-chat.png",
    "sizes": "512x512",
    "type": "image/png"
   }
